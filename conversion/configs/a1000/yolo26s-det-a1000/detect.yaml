@@ -1,0 +1,73 @@
+# BSTNNX 8.3.1 compile config for model/a1000/yolo26s-det-a1000/
+# Run from conversion/:  bstnnx_run --config configs/a1000/yolo26s-det-a1000/detect.yaml
+DSP_int16_priority: true
+EDP_int16_priority: true
+GEMM_int16_priority: true
+calibration_method: minmax
+convert_concat_to_edp: all
+auto_dal.dal_model: true
+convert_conv_to_matmul:
+# Box
+- /model.23/one2one_cv2.0/one2one_cv2.0.2/Conv
+- /model.23/one2one_cv2.1/one2one_cv2.1.2/Conv
+- /model.23/one2one_cv2.2/one2one_cv2.2.2/Conv
+
+# Class
+- /model.23/one2one_cv3.0/one2one_cv3.0.2/Conv
+- /model.23/one2one_cv3.1/one2one_cv3.1.2/Conv
+- /model.23/one2one_cv3.2/one2one_cv3.2.2/Conv
+
+- /model.23/one2one_cv3.0/one2one_cv3.0.1/one2one_cv3.0.1.1/conv/Conv
+- /model.23/one2one_cv3.1/one2one_cv3.1.1/one2one_cv3.1.1.1/conv/Conv
+- /model.23/one2one_cv3.2/one2one_cv3.2.1/one2one_cv3.2.1.1/conv/Conv
+device_engine: A1000B0
+enable_dsp_custom: false
+enable_static_dag: true
+inputs:
+- data_reader_method: npy_folder_data_reader
+  input_data_set_path: ./calibration_npy/yolo26s-det-a1000
+  name: images
+  non_image_input: true
+license_free: true
+model_name: yolo26s_e2e_a1000
+model_path: ./assets/yolo26s-det/yolo26s-det-bst.onnx
+net_batch_size: 1
+no_convert_matmul_gemm_to_conv: all
+optimization_passes_config:
+  remove:
+  - fuse_lonely_arith_with_conv
+  - fuse_conv_add
+priority_range: 100-700, 1100, 1300, 1500
+# priority_range: 100-300
+quantization_method: weight_perchannel
+result_dir: ./output/yolo26s-det-a1000
+resume_from_breakpoint: false
+save_output_level: 1
+size_limit: 100
+skip_load_check: true
+stage:
+- priority: 100
+  stage_name: pre_processing_stage
+- priority: 200
+  stage_name: graph_optimization_stage
+- priority: 250
+  stage_name: model_solidation_stage
+- priority: 300
+  stage_name: quantization_stage
+- priority: 400
+  stage_name: graph_partition_stage
+- priority: 500
+  stage_name: section_binding_stage
+- priority: 600
+  stage_name: code_generation_stage
+- priority: 700
+  stage_name: code_compilation_stage
+- continue_after_error: true
+  priority: 1100
+  stage_name: hardware_testing_stage
+- eval_all_tensors: true
+  eval_size_limit: 1
+  priority: 1300
+  stage_name: quantization_evaluation_stage
+- priority: 1500
+  stage_name: userland_stage

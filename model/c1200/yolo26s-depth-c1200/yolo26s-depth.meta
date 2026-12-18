@@ -1,0 +1,85 @@
+{
+  "name": "yolo26s-depth",
+  "comp_version": "8.3.1-de1720ad",
+  "device": "C1200",
+  "meta_fmt_ver": 0.5,
+  "net_fw_commitid": "288cecf4",
+  "model_uid": 2516872527,
+  "has_edp_gemm": "Y",
+  "dsp_op": "Y",
+  "net_batch_size": 1,
+  "in_tensors": {
+    "num": 1,
+    "tensor_0": {
+      "name": "rf_000_DMA_IN_000_ts",
+      "tensor_name": "images",
+      "merged_from_children": false,
+      "children_tensors": [],
+      "children_tensor_ch_nums": [],
+      "dequant_scale_num": 1,
+      "dequant_scale": [
+        0.0078125
+      ],
+      "ctype": "DEFAULT",
+      "dorder": "WHD",
+      "dim_len": 4,
+      "dtype": "INT8",
+      "Dim": {
+        "size": [
+          640,
+          640,
+          3,
+          1
+        ],
+        "pitch": [
+          640,
+          640,
+          3,
+          1
+        ]
+      }
+    }
+  },
+  "out_tensors": {
+    "num": 1,
+    "tensor_0": {
+      "name": "rf_229_RESIZE_002_ts",
+      "tensor_name": "output0",
+      "merged_from_children": false,
+      "children_tensors": [],
+      "children_tensor_ch_nums": [],
+      "dequant_scale_num": 1,
+      "dequant_scale": [
+        0.001953125
+      ],
+      "ctype": "DEFAULT",
+      "dorder": "DWH",
+      "dim_len": 4,
+      "dtype": "INT16",
+      "Dim": {
+        "size": [
+          1,
+          640,
+          640,
+          1
+        ],
+        "pitch": [
+          16,
+          640,
+          640,
+          1
+        ]
+      }
+    }
+  },
+  "activation": {
+    "size": 110899200
+  },
+  "weight": {
+    "size": 12347072
+  },
+  "task_num": 190,
+  "dag": {
+    "size": 1280
+  }
+}

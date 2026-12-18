@@ -1,0 +1,80 @@
+# BSTNNX 8.3.1 compile config for model/a1000/yolo26n-det-a1000/
+# Run from conversion/:  bstnnx_run --config configs/a1000/yolo26n-det-a1000/detect.yaml
+# QAT reload: same as yolo26n_cpu_post_3ch_a1000_compile_whd.yaml, but the quantization stage loads the team's QAT
+# weights and quantization parameters (train/yolo26/qat_results/yolo26n_e2e_cpu_post_qat_conv9_a1000/best),
+# following train/yolo26/configs/yolo26n/main_flow_yolo26n_e2e_reload_a1000.yaml.
+# BSTNNX main flow for yolo26n_e2e_cpu_post (float ONNX) -> A1000B0, quantization and compile.
+# Based on train/yolo26/configs/yolo26n/main_flow_yolo26n_e2e_cpu_post_a1000.yaml.
+# Differences from that file:
+#   - model_path, input calibration path, and result_dir point to this project.
+#   - server_address, soc_address, and password are removed. Those belong to the
+#     remote CI setup of the other project and are not needed to quantize locally.
+#   - stages stop after quantization_stage (priority 300). Compile and board test
+#     stages are added after the quantized model is checked.
+DSP_int16_priority: true
+EDP_int16_priority: true
+GEMM_int16_priority: true
+auto_dal.dal_model: true
+calibration_method: minmax
+convert_concat_to_edp: all
+auto_dal.tuning_mode: all
+convert_conv_to_matmul:
+# Box
+- /model.23/one2one_cv2.2/one2one_cv2.2.2/Conv
+- /model.2/cv1/conv/Conv
+- /model.2/cv2/conv/Conv
+# Class
+- /model.23/one2one_cv3.0/one2one_cv3.0.2/Conv
+- /model.23/one2one_cv3.1/one2one_cv3.1.2/Conv
+- /model.23/one2one_cv3.2/one2one_cv3.2.2/Conv
+- /model.23/one2one_cv3.0/one2one_cv3.0.1/one2one_cv3.0.1.1/conv/Conv
+- /model.23/one2one_cv3.1/one2one_cv3.1.1/one2one_cv3.1.1.1/conv/Conv
+- /model.23/one2one_cv3.2/one2one_cv3.2.1/one2one_cv3.2.1.1/conv/Conv
+device_engine: A1000B0
+enable_dsp_custom: false
+enable_static_dag: true
+inputs:
+- data_reader_method: npy_folder_data_reader
+  input_data_set_path: ./calibration_npy/yolo26n-det-a1000
+  name: images
+  non_image_input: true
+license_free: true
+model_name: yolo26n_e2e_qat_whd_a1000
+model_path: ./assets/yolo26n-det/yolo26n-det-bst.onnx
+net_batch_size: 1
+no_convert_matmul_gemm_to_conv: all
+optimization_passes_config:
+  remove:
+  - fuse_lonely_arith_with_conv
+  - fuse_conv_add
+priority_range: 100-700, 1100, 1300, 1500
+quantization_method: weight_perchannel
+# Pin the model input to compact 3-channel WHD (1.23 MB), instead of the
+# 16-byte DWH layout that the layout pass picks for this model.
+tensor_order:
+  images: WHD
+result_dir: ./output/yolo26n-det-a1000
+resume_from_breakpoint: false
+save_output_level: 1
+size_limit: 100
+skip_load_check: true
+stage:
+- priority: 100
+  stage_name: pre_processing_stage
+- priority: 200
+  stage_name: graph_optimization_stage
+- priority: 250
+  stage_name: model_solidation_stage
+- priority: 300
+  stage_name: quantization_stage
+  custom_json_spec: true
+  load_initializers_from_onnx: /workspace/share_mount/yolo26/yolov26/train/yolo26/qat_results/yolo26n_e2e_cpu_post_qat_conv9_a1000/best/bst_dal_last.onnx
+  quant_params_json_path: /workspace/share_mount/yolo26/yolov26/train/yolo26/qat_results/yolo26n_e2e_cpu_post_qat_conv9_a1000/best/quant_params_dict_standard.json
+- priority: 400
+  stage_name: graph_partition_stage
+- priority: 500
+  stage_name: section_binding_stage
+- priority: 600
+  stage_name: code_generation_stage
+- priority: 700
+  stage_name: code_compilation_stage

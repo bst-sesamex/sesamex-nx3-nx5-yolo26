@@ -1,0 +1,60 @@
+# BSTNNX 8.3.1 compile config for model/a1000/yolo26l-det-part1-a1000/
+# Run from conversion/:  bstnnx_run --config configs/a1000/yolo26l-det-part1-a1000/detect.yaml
+# BSTNNX main flow for yolo26l-det-part1 (float ONNX) -> A1000B0, 2-part split of yolo26l-det.
+# The full yolo26l-det graph exceeds the 256-DAG limit on A1000B0, so it is split at the backbone outputs
+# (P3/P4/P5, same cut as the C1200 split); this file and yolo26l-det-part2_det_a1000b0_640x640_whd.yaml
+# build the two packages. Calibration: percentile_0.9999, size_limit 200.
+# Calibration set: 200 COCO npy, letterbox 640 (pad 114), RGB, /255. tensor_order pins images to WHD.
+# Paths are those of the build container; edit them for your environment.
+DSP_int16_priority: true
+EDP_int16_priority: true
+GEMM_int16_priority: true
+accuracy_level: 2
+calibration_method: percentile_0.9999
+convert_concat_to_edp: all
+device_engine: A1000B0
+enable_dsp_custom: false
+enable_static_dag: true
+inputs:
+- data_reader_method: npy_folder_data_reader
+  input_data_set_path: ./calibration_npy/yolo26l-det-part1-a1000
+  name: images
+  non_image_input: true
+license_free: true
+model_name: yolo26l-det-part1
+model_path: ./assets/yolo26l-det/yolo26l-det-part1.onnx
+net_batch_size: 1
+no_convert_matmul_gemm_to_conv: all
+optimization_passes_config:
+  remove:
+  - fuse_lonely_arith_with_conv
+  - fuse_conv_add
+priority_range: 100-700, 1500
+quantization_method: weight_perchannel
+result_dir: ./output/yolo26l-det-part1-a1000
+resume: false
+save_output_level: 1
+size_limit: 200
+skip_load_check: true
+stage:
+- priority: 100
+  stage_name: pre_processing_stage
+- priority: 200
+  stage_name: graph_optimization_stage
+- priority: 250
+  stage_name: model_solidation_stage
+- priority: 300
+  stage_name: quantization_stage
+- priority: 400
+  stage_name: graph_partition_stage
+- priority: 500
+  stage_name: section_binding_stage
+- priority: 600
+  stage_name: code_generation_stage
+- priority: 700
+  stage_name: code_compilation_stage
+- priority: 1500
+  stage_name: userland_stage
+tensor_order:
+  images: WHD
+user_auto_test: false

@@ -1,0 +1,8 @@
+conversion/assets/yolo26x-cls/yolo26x-cls.onnx filter=lfs diff=lfs merge=lfs -text
+conversion/assets/yolo26x-depth/yolo26x-depth-part2.onnx filter=lfs diff=lfs merge=lfs -text
+conversion/assets/yolo26x-det/yolo26x-det-part2.onnx filter=lfs diff=lfs merge=lfs -text
+conversion/assets/yolo26x-obb/yolo26x-obb-part1.onnx filter=lfs diff=lfs merge=lfs -text
+conversion/assets/yolo26x-obb/yolo26x-obb-part2.onnx filter=lfs diff=lfs merge=lfs -text
+conversion/assets/yolo26x-pose/yolo26x-pose-part2.onnx filter=lfs diff=lfs merge=lfs -text
+conversion/assets/yolo26x-seg/yolo26x-seg-part2.onnx filter=lfs diff=lfs merge=lfs -text
+conversion/assets/yolo26x-sem/yolo26x-sem.onnx filter=lfs diff=lfs merge=lfs -text

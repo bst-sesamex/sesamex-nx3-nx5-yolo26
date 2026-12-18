@@ -1,0 +1,65 @@
+# BSTNNX 8.3.1 compile config for model/c1200/yolo26x-depth-part2-c1200/
+# Run from conversion/:  bstnnx_run --config configs/c1200/yolo26x-depth-part2-c1200/depth.yaml
+DSP_int16_priority: true
+EDP_int16_priority: true
+GEMM_int16_priority: true
+auto_dal.dal_model: true
+auto_dal.tuning_mode: all
+calibration_method: percentile_0.9999
+convert_concat_to_edp: all
+device_engine: C1200
+enable_dsp_custom: false
+enable_static_dag: true
+inputs:
+- data_reader_method: npy_folder_data_reader
+  input_data_set_path: ./calib_npy_x/f80
+  name: /model.4/cv2/act/Mul_output_0
+  non_image_input: true
+- data_reader_method: npy_folder_data_reader
+  input_data_set_path: ./calib_npy_x/f40
+  name: /model.6/cv2/act/Mul_output_0
+  non_image_input: true
+- data_reader_method: npy_folder_data_reader
+  input_data_set_path: ./calib_npy_x/f20
+  name: /model.9/Add_output_0
+  non_image_input: true
+license_free: true
+merge_output_convs: false
+model_name: yolo26x-depth-part2
+model_path: ./assets/yolo26x-depth/yolo26x-depth-part2.onnx
+net_batch_size: 1
+no_convert_matmul_gemm_to_conv: all
+optimization_passes_config:
+  remove:
+  - fuse_lonely_arith_with_conv
+  - fuse_conv_add
+priority_range: 100-700, 1500
+quantization_method: weight_perchannel
+result_dir: ./output/yolo26x-depth-part2-c1200
+save_output_level: 1
+size_limit: 100
+skip_load_check: true
+stage:
+- priority: 100
+  stage_name: pre_processing_stage
+- priority: 200
+  stage_name: graph_optimization_stage
+- priority: 250
+  stage_name: model_solidation_stage
+- priority: 300
+  stage_name: quantization_stage
+- priority: 400
+  stage_name: graph_partition_stage
+- priority: 500
+  stage_name: section_binding_stage
+- priority: 600
+  stage_name: code_generation_stage
+- priority: 700
+  stage_name: code_compilation_stage
+- priority: 1500
+  stage_name: userland_stage
+user_auto_test: false
+accuracy_level: 2
+convert_add_to_dsp:
+- /model.23/Add_2
+resume: false

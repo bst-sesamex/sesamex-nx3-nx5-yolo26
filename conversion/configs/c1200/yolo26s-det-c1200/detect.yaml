@@ -1,0 +1,75 @@
+# BSTNNX 8.3.1 compile config for model/c1200/yolo26s-det-c1200/
+# Run from conversion/:  bstnnx_run --config configs/c1200/yolo26s-det-c1200/detect.yaml
+# BSTNNX main flow for yolo26s_e2e_cpu_post (float ONNX) -> C1200, full flow to a deployable package.
+# Based on c1200/yolov26n/config/yolo26n_cpu_post_3ch_c1200_package.yaml (same settings, s convert list).
+# Differences from that file:
+#   - device_engine is C1200.
+#   - merge_output_convs: false, as in the C1200 reference config (deploy/models/yolo26n_e2e_20260909_c1200).
+#   - user_auto_test is off, so no board or remote test server is contacted during the build.
+#     server_address, soc_address, and password are not set.
+#   - stages 100-700 are the compile, and stage 1500 packages the .perf_test_config directory.
+DSP_int16_priority: true
+EDP_int16_priority: true
+GEMM_int16_priority: true
+auto_dal.dal_model: true
+calibration_method: minmax
+convert_concat_to_edp: all
+auto_dal.tuning_mode: all
+convert_conv_to_matmul:
+- /model.23/one2one_cv2.0/one2one_cv2.0.2/Conv
+- /model.23/one2one_cv2.1/one2one_cv2.1.2/Conv
+- /model.23/one2one_cv2.2/one2one_cv2.2.2/Conv
+- /model.23/one2one_cv3.0/one2one_cv3.0.2/Conv
+- /model.23/one2one_cv3.1/one2one_cv3.1.2/Conv
+- /model.23/one2one_cv3.2/one2one_cv3.2.2/Conv
+- /model.23/one2one_cv3.0/one2one_cv3.0.1/one2one_cv3.0.1.1/conv/Conv
+- /model.23/one2one_cv3.1/one2one_cv3.1.1/one2one_cv3.1.1.1/conv/Conv
+- /model.23/one2one_cv3.2/one2one_cv3.2.1/one2one_cv3.2.1.1/conv/Conv
+device_engine: C1200
+enable_dsp_custom: false
+enable_static_dag: true
+inputs:
+- data_reader_method: npy_folder_data_reader
+  input_data_set_path: ./calibration_npy/yolo26s-det-c1200
+  name: images
+  non_image_input: true
+license_free: true
+merge_output_convs: false
+model_name: yolo26s_e2e_3ch_c1200
+model_path: ./assets/yolo26s-det/yolo26s-det-bst.onnx
+net_batch_size: 1
+no_convert_matmul_gemm_to_conv: all
+optimization_passes_config:
+  remove:
+  - fuse_lonely_arith_with_conv
+  - fuse_conv_add
+priority_range: 100-700, 1500
+quantization_method: weight_perchannel
+result_dir: ./output/yolo26s-det-c1200
+resume_from_breakpoint: false
+save_output_level: 1
+size_limit: 100
+skip_load_check: true
+# Keep the model input as 3-channel WHD (1x3x640x640).
+tensor_order:
+  images: WHD
+stage:
+- priority: 100
+  stage_name: pre_processing_stage
+- priority: 200
+  stage_name: graph_optimization_stage
+- priority: 250
+  stage_name: model_solidation_stage
+- priority: 300
+  stage_name: quantization_stage
+- priority: 400
+  stage_name: graph_partition_stage
+- priority: 500
+  stage_name: section_binding_stage
+- priority: 600
+  stage_name: code_generation_stage
+- priority: 700
+  stage_name: code_compilation_stage
+- priority: 1500
+  stage_name: userland_stage
+user_auto_test: false
