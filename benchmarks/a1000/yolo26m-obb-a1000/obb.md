@@ -1,12 +1,12 @@
 # YOLO26 · `yolo26m-obb-a1000`
 
-Oriented object detection · NX-3 (A1000) · BSTNNX `8.3.1-de1720ad` · model `yolo26m-obb`
+Oriented object detection · NX-3000-D008-M · BSTNNX `8.3.1-de1720ad` · model `yolo26m-obb`
 
 ## Test environment
 
 | Item | Value |
 |---|---|
-| Board | Kalos · NX-3 (A1000) |
+| Board | NX-3000-D008-M |
 | System | BST OS `2.1.0_20261117-001338_371859`, kernel `5.10.59+2.0.0-rt52` |
 | Runtime | libbsnnrt `0.13.0`, bstnpu `0.1.5`, firmware `master-v8.0.0`, auto engine |
 | Tool | `tools/bench/bsnn_bench` (native C++17 build) |
@@ -25,7 +25,7 @@ Oriented object detection · NX-3 (A1000) · BSTNNX `8.3.1-de1720ad` · model `y
 | Probe latency | 152.124 ms |
 | NPU memory | 538.0 MiB (weights 20.9 MiB, internal 512.1 MiB, I/O 5.0 MiB) |
 | Stability | 33 inferences in 5.06 s, 0 failures |
-| Timing run | Repeat benchmark on Kalos |
+| Timing run | Repeat benchmark on NX-3000-D008-M |
 | Model UID | `0x9f97970a` |
 
 Equivalent FPS uses the unrounded package latency. A split-model estimate sums the displayed per-package latencies once each, excluding inter-stage work and repeated calls. Stability counts use a separate wall-clock interval. This timing test does not validate output accuracy.

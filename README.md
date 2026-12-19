@@ -2,9 +2,9 @@ English | [简体中文](./README_cn.md)
 
 # YOLO26
 
-Target platforms are NX-3 (Kalos board, A1000 chip) and NX-5 (Aura board, C1200 chip).
+Supported platforms: **NX-3000-D008-M** and **NX-5000-D016-M**.
 
-Ultralytics YOLO26 multi-task family covering object detection, instance segmentation, pose estimation, image classification, oriented bounding box (OBB), semantic segmentation and monocular depth estimation (all 5 scales n/s/m/l/x across all 7 tasks). Models are compiled with BSTNNX 8.3.1 for Black Sesame NX-3 (A1000) and NX-5 (C1200); this repository provides the compiled packages, Python and C++ samples, conversion configs and test reports.
+Ultralytics YOLO26 multi-task family covering object detection, instance segmentation, pose estimation, image classification, oriented bounding box (OBB), semantic segmentation and monocular depth estimation (all 5 scales n/s/m/l/x across all 7 tasks). Models are compiled with BSTNNX 8.3.1 for both platforms. This repository provides the compiled packages, Python and C++ samples, conversion configs and test reports.
 
 ## Overview
 
@@ -20,13 +20,13 @@ Training code is not part of this repository.
 
 - `det` / `seg` / `pose` / `depth`: 640x640 RGB letterbox/resize input (WHD INT8); `l` and `x` are split into two NPU parts (`part1` + `part2`) for CMA/buffer fit.
 - `cls`: 224x224 RGB classification input (WHD INT8), 1000 ImageNet classes.
-- `obb`: 1024x1024 RGB rotated-box detection input (WHD INT8), 15 DOTAv1 classes; `l` and `x` are two-part models (on A1000 with 928 MiB CMA, load/share internal memory sequentially).
+- `obb`: 1024x1024 RGB rotated-box detection input (WHD INT8), 15 DOTAv1 classes; `l` and `x` are two-part models (on NX-3000-D008-M with 928 MiB CMA, load/share internal memory sequentially).
 - `sem`: 1024x512 RGB semantic segmentation input (WHD INT8), 19 Cityscapes classes.
 - All five `depth` sizes include packages for both platforms. In `n`, `l-part2` and `x-part2`, the final Add runs on the DSP.
 
 ## Supported models
 
-| Model | Task | Input | Parts | NX-3 (A1000) equivalent FPS | NX-5 (C1200) equivalent FPS |
+| Model | Task | Input | Parts | NX-3000-D008-M (FPS) | NX-5000-D016-M (FPS) |
 |-|-|-|-:|-:|-:|
 | `yolo26n-det` | Object detection | 1x3x640x640 | 1 | [31.86](benchmarks/a1000/yolo26n-det-a1000/detect.md) | [65.68](benchmarks/c1200/yolo26n-det-c1200/detect.md) |
 | `yolo26s-det` | Object detection | 1x3x640x640 | 1 | [26.66](benchmarks/a1000/yolo26s-det-a1000/detect.md) | [47.76](benchmarks/c1200/yolo26s-det-c1200/detect.md) |
@@ -64,7 +64,7 @@ Training code is not part of this repository.
 | `yolo26l-depth` | Depth estimation | 1x3x640x640 | 2 | 10.20 ([1](benchmarks/a1000/yolo26l-depth-part1-a1000/depth.md) + [2](benchmarks/a1000/yolo26l-depth-part2-a1000/depth.md)) | 17.32 ([1](benchmarks/c1200/yolo26l-depth-part1-c1200/depth.md) + [2](benchmarks/c1200/yolo26l-depth-part2-c1200/depth.md)) |
 | `yolo26x-depth` | Depth estimation | 1x3x640x640 | 2 | 7.70 ([1](benchmarks/a1000/yolo26x-depth-part1-a1000/depth.md) + [2](benchmarks/a1000/yolo26x-depth-part2-a1000/depth.md)) | 12.33 ([1](benchmarks/c1200/yolo26x-depth-part1-c1200/depth.md) + [2](benchmarks/c1200/yolo26x-depth-part2-c1200/depth.md)) |
 
-The Kalos figures for `yolo26m-obb` come from the repeat benchmark.
+The NX-3000-D008-M figures for `yolo26m-obb` come from the repeat benchmark.
 
 Each package runs with random inputs and batch size 1. After one warm-up, a monotonic clock on the board measures only `bsnn_run` and `bsnn_wait`. Input copies, explicit memory synchronization and CPU pre- and post-processing are excluded. Each of three rounds averages N calls. The reported latency is the median of the three round means. Equivalent FPS is 1000 divided by latency in milliseconds. Single-package rates use the unrounded latency. Split-model sums use the displayed millisecond values. Stability is measured separately. For split models, each package contributes its independently measured latency once. This sum excludes inter-stage processing and repeated calls. It does not measure full task throughput. [Method](./evaluator/README.md)
 
@@ -72,7 +72,7 @@ Each package runs with random inputs and batch size 1. After one warm-up, a mono
 
 Execution, tensor agreement and task accuracy are separate checks. Cosine similarity on calibration inputs covers only the indicated graph and does not establish segmentation or depth accuracy on held-out data. A dash denotes an unreported result. COCO entries without a sample count and selection rule should not be treated as full validation scores.
 
-| Model | Dataset | Metric | FP32 (ONNX Runtime) | NX-3 (A1000) INT8 | NX-5 (C1200) INT8 |
+| Model | Dataset | Metric | FP32 (ONNX Runtime) | NX-3000-D008-M (INT8) | NX-5000-D016-M (INT8) |
 |-|-|-|-:|-:|-:|
 | `yolo26n-det` | COCO val2017 | box mAP50-95 | - | 0.3407 | 0.3402 |
 | `yolo26s-det` | COCO val2017 | box mAP50-95 | - | 0.3909 | 0.4229 |
@@ -110,78 +110,78 @@ For the evaluation method, see [evaluator/README.md](./evaluator/README.md).
 
 ## Model packages
 
-| Chip | Model | Package directories (execution order) | Size | Config | Report |
+| Platform | Model | Package directories (execution order) | Size | Config | Report |
 |-|-|-|-:|-|-|
-| A1000 | `yolo26n-det` | `yolo26n-det-a1000` | 2.9 MiB | [1](conversion/configs/a1000/yolo26n-det-a1000/detect.yaml) | [1](benchmarks/a1000/yolo26n-det-a1000/detect.md) |
-| C1200 | `yolo26n-det` | `yolo26n-det-c1200` | 2.7 MiB | [1](conversion/configs/c1200/yolo26n-det-c1200/detect.yaml) | [1](benchmarks/c1200/yolo26n-det-c1200/detect.md) |
-| A1000 | `yolo26s-det` | `yolo26s-det-a1000` | 9.8 MiB | [1](conversion/configs/a1000/yolo26s-det-a1000/detect.yaml) | [1](benchmarks/a1000/yolo26s-det-a1000/detect.md) |
-| C1200 | `yolo26s-det` | `yolo26s-det-c1200` | 9.7 MiB | [1](conversion/configs/c1200/yolo26s-det-c1200/detect.yaml) | [1](benchmarks/c1200/yolo26s-det-c1200/detect.md) |
-| A1000 | `yolo26m-det` | `yolo26m-det-a1000` | 20.6 MiB | [1](conversion/configs/a1000/yolo26m-det-a1000/detect.yaml) | [1](benchmarks/a1000/yolo26m-det-a1000/detect.md) |
-| C1200 | `yolo26m-det` | `yolo26m-det-c1200` | 20.4 MiB | [1](conversion/configs/c1200/yolo26m-det-c1200/detect.yaml) | [1](benchmarks/c1200/yolo26m-det-c1200/detect.md) |
-| A1000 | `yolo26l-det` | `yolo26l-det-part1-a1000`, `yolo26l-det-part2-a1000` | 31.0 MiB | [1](conversion/configs/a1000/yolo26l-det-part1-a1000/detect.yaml) [2](conversion/configs/a1000/yolo26l-det-part2-a1000/detect.yaml) | [1](benchmarks/a1000/yolo26l-det-part1-a1000/detect.md) [2](benchmarks/a1000/yolo26l-det-part2-a1000/detect.md) |
-| C1200 | `yolo26l-det` | `yolo26l-det-part1-c1200`, `yolo26l-det-part2-c1200` | 24.8 MiB | [1](conversion/configs/c1200/yolo26l-det-part1-c1200/detect.yaml) [2](conversion/configs/c1200/yolo26l-det-part2-c1200/detect.yaml) | [1](benchmarks/c1200/yolo26l-det-part1-c1200/detect.md) [2](benchmarks/c1200/yolo26l-det-part2-c1200/detect.md) |
-| A1000 | `yolo26x-det` | `yolo26x-det-part1-a1000`, `yolo26x-det-part2-a1000` | 63.1 MiB | [1](conversion/configs/a1000/yolo26x-det-part1-a1000/detect.yaml) [2](conversion/configs/a1000/yolo26x-det-part2-a1000/detect.yaml) | [1](benchmarks/a1000/yolo26x-det-part1-a1000/detect.md) [2](benchmarks/a1000/yolo26x-det-part2-a1000/detect.md) |
-| C1200 | `yolo26x-det` | `yolo26x-det-part1-c1200`, `yolo26x-det-part2-c1200` | 54.6 MiB | [1](conversion/configs/c1200/yolo26x-det-part1-c1200/detect.yaml) [2](conversion/configs/c1200/yolo26x-det-part2-c1200/detect.yaml) | [1](benchmarks/c1200/yolo26x-det-part1-c1200/detect.md) [2](benchmarks/c1200/yolo26x-det-part2-c1200/detect.md) |
-| A1000 | `yolo26n-seg` | `yolo26n-seg-a1000` | 3.2 MiB | [1](conversion/configs/a1000/yolo26n-seg-a1000/segment.yaml) | [1](benchmarks/a1000/yolo26n-seg-a1000/segment.md) |
-| C1200 | `yolo26n-seg` | `yolo26n-seg-c1200` | 3.1 MiB | [1](conversion/configs/c1200/yolo26n-seg-c1200/segment.yaml) | [1](benchmarks/c1200/yolo26n-seg-c1200/segment.md) |
-| A1000 | `yolo26s-seg` | `yolo26s-seg-a1000` | 10.7 MiB | [1](conversion/configs/a1000/yolo26s-seg-a1000/segment.yaml) | [1](benchmarks/a1000/yolo26s-seg-a1000/segment.md) |
-| C1200 | `yolo26s-seg` | `yolo26s-seg-c1200` | 10.6 MiB | [1](conversion/configs/c1200/yolo26s-seg-c1200/segment.yaml) | [1](benchmarks/c1200/yolo26s-seg-c1200/segment.md) |
-| A1000 | `yolo26m-seg` | `yolo26m-seg-a1000` | 23.5 MiB | [1](conversion/configs/a1000/yolo26m-seg-a1000/segment.yaml) | [1](benchmarks/a1000/yolo26m-seg-a1000/segment.md) |
-| C1200 | `yolo26m-seg` | `yolo26m-seg-c1200` | 23.3 MiB | [1](conversion/configs/c1200/yolo26m-seg-c1200/segment.yaml) | [1](benchmarks/c1200/yolo26m-seg-c1200/segment.md) |
-| A1000 | `yolo26l-seg` | `yolo26l-seg-part1-a1000`, `yolo26l-seg-part2-a1000` | 28.2 MiB | [1](conversion/configs/a1000/yolo26l-seg-part1-a1000/segment.yaml) [2](conversion/configs/a1000/yolo26l-seg-part2-a1000/segment.yaml) | [1](benchmarks/a1000/yolo26l-seg-part1-a1000/segment.md) [2](benchmarks/a1000/yolo26l-seg-part2-a1000/segment.md) |
-| C1200 | `yolo26l-seg` | `yolo26l-seg-part1-c1200`, `yolo26l-seg-part2-c1200` | 27.8 MiB | [1](conversion/configs/c1200/yolo26l-seg-part1-c1200/segment.yaml) [2](conversion/configs/c1200/yolo26l-seg-part2-c1200/segment.yaml) | [1](benchmarks/c1200/yolo26l-seg-part1-c1200/segment.md) [2](benchmarks/c1200/yolo26l-seg-part2-c1200/segment.md) |
-| A1000 | `yolo26x-seg` | `yolo26x-seg-part1-a1000`, `yolo26x-seg-part2-a1000` | 61.7 MiB | [1](conversion/configs/a1000/yolo26x-seg-part1-a1000/segment.yaml) [2](conversion/configs/a1000/yolo26x-seg-part2-a1000/segment.yaml) | [1](benchmarks/a1000/yolo26x-seg-part1-a1000/segment.md) [2](benchmarks/a1000/yolo26x-seg-part2-a1000/segment.md) |
-| C1200 | `yolo26x-seg` | `yolo26x-seg-part1-c1200`, `yolo26x-seg-part2-c1200` | 61.4 MiB | [1](conversion/configs/c1200/yolo26x-seg-part1-c1200/segment.yaml) [2](conversion/configs/c1200/yolo26x-seg-part2-c1200/segment.yaml) | [1](benchmarks/c1200/yolo26x-seg-part1-c1200/segment.md) [2](benchmarks/c1200/yolo26x-seg-part2-c1200/segment.md) |
-| A1000 | `yolo26n-pose` | `yolo26n-pose-a1000` | 3.5 MiB | [1](conversion/configs/a1000/yolo26n-pose-a1000/pose.yaml) | [1](benchmarks/a1000/yolo26n-pose-a1000/pose.md) |
-| C1200 | `yolo26n-pose` | `yolo26n-pose-c1200` | 3.4 MiB | [1](conversion/configs/c1200/yolo26n-pose-c1200/pose.yaml) | [1](benchmarks/c1200/yolo26n-pose-c1200/pose.md) |
-| A1000 | `yolo26s-pose` | `yolo26s-pose-a1000` | 10.8 MiB | [1](conversion/configs/a1000/yolo26s-pose-a1000/pose.yaml) | [1](benchmarks/a1000/yolo26s-pose-a1000/pose.md) |
-| C1200 | `yolo26s-pose` | `yolo26s-pose-c1200` | 10.7 MiB | [1](conversion/configs/c1200/yolo26s-pose-c1200/pose.yaml) | [1](benchmarks/c1200/yolo26s-pose-c1200/pose.md) |
-| A1000 | `yolo26m-pose` | `yolo26m-pose-a1000` | 21.8 MiB | [1](conversion/configs/a1000/yolo26m-pose-a1000/pose.yaml) | [1](benchmarks/a1000/yolo26m-pose-a1000/pose.md) |
-| C1200 | `yolo26m-pose` | `yolo26m-pose-c1200` | 21.6 MiB | [1](conversion/configs/c1200/yolo26m-pose-c1200/pose.yaml) | [1](benchmarks/c1200/yolo26m-pose-c1200/pose.md) |
-| A1000 | `yolo26l-pose` | `yolo26l-pose-part1-a1000`, `yolo26l-pose-part2-a1000` | 26.4 MiB | [1](conversion/configs/a1000/yolo26l-pose-part1-a1000/pose.yaml) [2](conversion/configs/a1000/yolo26l-pose-part2-a1000/pose.yaml) | [1](benchmarks/a1000/yolo26l-pose-part1-a1000/pose.md) [2](benchmarks/a1000/yolo26l-pose-part2-a1000/pose.md) |
-| C1200 | `yolo26l-pose` | `yolo26l-pose-part1-c1200`, `yolo26l-pose-part2-c1200` | 26.0 MiB | [1](conversion/configs/c1200/yolo26l-pose-part1-c1200/pose.yaml) [2](conversion/configs/c1200/yolo26l-pose-part2-c1200/pose.yaml) | [1](benchmarks/c1200/yolo26l-pose-part1-c1200/pose.md) [2](benchmarks/c1200/yolo26l-pose-part2-c1200/pose.md) |
-| A1000 | `yolo26x-pose` | `yolo26x-pose-part1-a1000`, `yolo26x-pose-part2-a1000` | 56.7 MiB | [1](conversion/configs/a1000/yolo26x-pose-part1-a1000/pose.yaml) [2](conversion/configs/a1000/yolo26x-pose-part2-a1000/pose.yaml) | [1](benchmarks/a1000/yolo26x-pose-part1-a1000/pose.md) [2](benchmarks/a1000/yolo26x-pose-part2-a1000/pose.md) |
-| C1200 | `yolo26x-pose` | `yolo26x-pose-part1-c1200`, `yolo26x-pose-part2-c1200` | 56.4 MiB | [1](conversion/configs/c1200/yolo26x-pose-part1-c1200/pose.yaml) [2](conversion/configs/c1200/yolo26x-pose-part2-c1200/pose.yaml) | [1](benchmarks/c1200/yolo26x-pose-part1-c1200/pose.md) [2](benchmarks/c1200/yolo26x-pose-part2-c1200/pose.md) |
-| A1000 | `yolo26n-cls` | `yolo26n-cls-a1000` | 4.1 MiB | [1](conversion/configs/a1000/yolo26n-cls-a1000/classify.yaml) | [1](benchmarks/a1000/yolo26n-cls-a1000/classify.md) |
-| C1200 | `yolo26n-cls` | `yolo26n-cls-c1200` | 4.1 MiB | [1](conversion/configs/c1200/yolo26n-cls-c1200/classify.yaml) | [1](benchmarks/c1200/yolo26n-cls-c1200/classify.md) |
-| A1000 | `yolo26s-cls` | `yolo26s-cls-a1000` | 7.9 MiB | [1](conversion/configs/a1000/yolo26s-cls-a1000/classify.yaml) | [1](benchmarks/a1000/yolo26s-cls-a1000/classify.md) |
-| C1200 | `yolo26s-cls` | `yolo26s-cls-c1200` | 7.9 MiB | [1](conversion/configs/c1200/yolo26s-cls-c1200/classify.yaml) | [1](benchmarks/c1200/yolo26s-cls-c1200/classify.md) |
-| A1000 | `yolo26m-cls` | `yolo26m-cls-a1000` | 12.6 MiB | [1](conversion/configs/a1000/yolo26m-cls-a1000/classify.yaml) | [1](benchmarks/a1000/yolo26m-cls-a1000/classify.md) |
-| C1200 | `yolo26m-cls` | `yolo26m-cls-c1200` | 12.6 MiB | [1](conversion/configs/c1200/yolo26m-cls-c1200/classify.yaml) | [1](benchmarks/c1200/yolo26m-cls-c1200/classify.md) |
-| A1000 | `yolo26l-cls` | `yolo26l-cls-a1000` | 15.2 MiB | [1](conversion/configs/a1000/yolo26l-cls-a1000/classify.yaml) | [1](benchmarks/a1000/yolo26l-cls-a1000/classify.md) |
-| C1200 | `yolo26l-cls` | `yolo26l-cls-c1200` | 15.1 MiB | [1](conversion/configs/c1200/yolo26l-cls-c1200/classify.yaml) | [1](benchmarks/c1200/yolo26l-cls-c1200/classify.md) |
-| A1000 | `yolo26x-cls` | `yolo26x-cls-a1000` | 30.1 MiB | [1](conversion/configs/a1000/yolo26x-cls-a1000/classify.yaml) | [1](benchmarks/a1000/yolo26x-cls-a1000/classify.md) |
-| C1200 | `yolo26x-cls` | `yolo26x-cls-c1200` | 30.0 MiB | [1](conversion/configs/c1200/yolo26x-cls-c1200/classify.yaml) | [1](benchmarks/c1200/yolo26x-cls-c1200/classify.md) |
-| A1000 | `yolo26n-obb` | `yolo26n-obb-a1000` | 3.1 MiB | [1](conversion/configs/a1000/yolo26n-obb-a1000/obb.yaml) | [1](benchmarks/a1000/yolo26n-obb-a1000/obb.md) |
-| C1200 | `yolo26n-obb` | `yolo26n-obb-c1200` | 2.8 MiB | [1](conversion/configs/c1200/yolo26n-obb-c1200/obb.yaml) | [1](benchmarks/c1200/yolo26n-obb-c1200/obb.md) |
-| A1000 | `yolo26s-obb` | `yolo26s-obb-a1000` | 10.3 MiB | [1](conversion/configs/a1000/yolo26s-obb-a1000/obb.yaml) | [1](benchmarks/a1000/yolo26s-obb-a1000/obb.md) |
-| C1200 | `yolo26s-obb` | `yolo26s-obb-c1200` | 10.0 MiB | [1](conversion/configs/c1200/yolo26s-obb-c1200/obb.yaml) | [1](benchmarks/c1200/yolo26s-obb-c1200/obb.md) |
-| A1000 | `yolo26m-obb` | `yolo26m-obb-a1000` | 21.6 MiB | [1](conversion/configs/a1000/yolo26m-obb-a1000/obb.yaml) | [1](benchmarks/a1000/yolo26m-obb-a1000/obb.md) |
-| C1200 | `yolo26m-obb` | `yolo26m-obb-c1200` | 21.1 MiB | [1](conversion/configs/c1200/yolo26m-obb-c1200/obb.yaml) | [1](benchmarks/c1200/yolo26m-obb-c1200/obb.md) |
-| A1000 | `yolo26l-obb` | `yolo26l-obb-part1-a1000`, `yolo26l-obb-part2-a1000` | 26.4 MiB | [1](conversion/configs/a1000/yolo26l-obb-part1-a1000/obb.yaml) [2](conversion/configs/a1000/yolo26l-obb-part2-a1000/obb.yaml) | [1](benchmarks/a1000/yolo26l-obb-part1-a1000/obb.md) [2](benchmarks/a1000/yolo26l-obb-part2-a1000/obb.md) |
-| C1200 | `yolo26l-obb` | `yolo26l-obb-part1-c1200`, `yolo26l-obb-part2-c1200` | 25.6 MiB | [1](conversion/configs/c1200/yolo26l-obb-part1-c1200/obb.yaml) [2](conversion/configs/c1200/yolo26l-obb-part2-c1200/obb.yaml) | [1](benchmarks/c1200/yolo26l-obb-part1-c1200/obb.md) [2](benchmarks/c1200/yolo26l-obb-part2-c1200/obb.md) |
-| A1000 | `yolo26x-obb` | `yolo26x-obb-part1-a1000`, `yolo26x-obb-part2-a1000` | 57.2 MiB | [1](conversion/configs/a1000/yolo26x-obb-part1-a1000/obb.yaml) [2](conversion/configs/a1000/yolo26x-obb-part2-a1000/obb.yaml) | [1](benchmarks/a1000/yolo26x-obb-part1-a1000/obb.md) [2](benchmarks/a1000/yolo26x-obb-part2-a1000/obb.md) |
-| C1200 | `yolo26x-obb` | `yolo26x-obb-part1-c1200`, `yolo26x-obb-part2-c1200` | 56.4 MiB | [1](conversion/configs/c1200/yolo26x-obb-part1-c1200/obb.yaml) [2](conversion/configs/c1200/yolo26x-obb-part2-c1200/obb.yaml) | [1](benchmarks/c1200/yolo26x-obb-part1-c1200/obb.md) [2](benchmarks/c1200/yolo26x-obb-part2-c1200/obb.md) |
-| A1000 | `yolo26n-sem` | `yolo26n-sem-a1000` | 1.8 MiB | [1](conversion/configs/a1000/yolo26n-sem-a1000/semseg.yaml) | [1](benchmarks/a1000/yolo26n-sem-a1000/semseg.md) |
-| C1200 | `yolo26n-sem` | `yolo26n-sem-c1200` | 1.7 MiB | [1](conversion/configs/c1200/yolo26n-sem-c1200/semseg.yaml) | [1](benchmarks/c1200/yolo26n-sem-c1200/semseg.md) |
-| A1000 | `yolo26s-sem` | `yolo26s-sem-a1000` | 6.3 MiB | [1](conversion/configs/a1000/yolo26s-sem-a1000/semseg.yaml) | [1](benchmarks/a1000/yolo26s-sem-a1000/semseg.md) |
-| C1200 | `yolo26s-sem` | `yolo26s-sem-c1200` | 6.2 MiB | [1](conversion/configs/c1200/yolo26s-sem-c1200/semseg.yaml) | [1](benchmarks/c1200/yolo26s-sem-c1200/semseg.md) |
-| A1000 | `yolo26m-sem` | `yolo26m-sem-a1000` | 13.1 MiB | [1](conversion/configs/a1000/yolo26m-sem-a1000/semseg.yaml) | [1](benchmarks/a1000/yolo26m-sem-a1000/semseg.md) |
-| C1200 | `yolo26m-sem` | `yolo26m-sem-c1200` | 12.9 MiB | [1](conversion/configs/c1200/yolo26m-sem-c1200/semseg.yaml) | [1](benchmarks/c1200/yolo26m-sem-c1200/semseg.md) |
-| A1000 | `yolo26l-sem` | `yolo26l-sem-a1000` | 16.9 MiB | [1](conversion/configs/a1000/yolo26l-sem-a1000/semseg.yaml) | [1](benchmarks/a1000/yolo26l-sem-a1000/semseg.md) |
-| C1200 | `yolo26l-sem` | `yolo26l-sem-c1200` | 16.5 MiB | [1](conversion/configs/c1200/yolo26l-sem-c1200/semseg.yaml) | [1](benchmarks/c1200/yolo26l-sem-c1200/semseg.md) |
-| A1000 | `yolo26x-sem` | `yolo26x-sem-a1000` | 36.8 MiB | [1](conversion/configs/a1000/yolo26x-sem-a1000/semseg.yaml) | [1](benchmarks/a1000/yolo26x-sem-a1000/semseg.md) |
-| C1200 | `yolo26x-sem` | `yolo26x-sem-c1200` | 36.4 MiB | [1](conversion/configs/c1200/yolo26x-sem-c1200/semseg.yaml) | [1](benchmarks/c1200/yolo26x-sem-c1200/semseg.md) |
-| A1000 | `yolo26n-depth` | `yolo26n-depth-a1000` | 5.4 MiB | [1](conversion/configs/a1000/yolo26n-depth-a1000/depth.yaml) | [1](benchmarks/a1000/yolo26n-depth-a1000/depth.md) |
-| C1200 | `yolo26n-depth` | `yolo26n-depth-c1200` | 5.3 MiB | [1](conversion/configs/c1200/yolo26n-depth-c1200/depth.yaml) | [1](benchmarks/c1200/yolo26n-depth-c1200/depth.md) |
-| A1000 | `yolo26s-depth` | `yolo26s-depth-a1000` | 12.1 MiB | [1](conversion/configs/a1000/yolo26s-depth-a1000/depth.yaml) | [1](benchmarks/a1000/yolo26s-depth-a1000/depth.md) |
-| C1200 | `yolo26s-depth` | `yolo26s-depth-c1200` | 11.9 MiB | [1](conversion/configs/c1200/yolo26s-depth-c1200/depth.yaml) | [1](benchmarks/c1200/yolo26s-depth-c1200/depth.md) |
-| A1000 | `yolo26m-depth` | `yolo26m-depth-a1000` | 21.8 MiB | [1](conversion/configs/a1000/yolo26m-depth-a1000/depth.yaml) | [1](benchmarks/a1000/yolo26m-depth-a1000/depth.md) |
-| C1200 | `yolo26m-depth` | `yolo26m-depth-c1200` | 21.6 MiB | [1](conversion/configs/c1200/yolo26m-depth-c1200/depth.yaml) | [1](benchmarks/c1200/yolo26m-depth-c1200/depth.md) |
-| A1000 | `yolo26l-depth` | `yolo26l-depth-part1-a1000`, `yolo26l-depth-part2-a1000` | 26.3 MiB | [1](conversion/configs/a1000/yolo26l-depth-part1-a1000/depth.yaml) [2](conversion/configs/a1000/yolo26l-depth-part2-a1000/depth.yaml) | [1](benchmarks/a1000/yolo26l-depth-part1-a1000/depth.md) [2](benchmarks/a1000/yolo26l-depth-part2-a1000/depth.md) |
-| C1200 | `yolo26l-depth` | `yolo26l-depth-part1-c1200`, `yolo26l-depth-part2-c1200` | 26.0 MiB | [1](conversion/configs/c1200/yolo26l-depth-part1-c1200/depth.yaml) [2](conversion/configs/c1200/yolo26l-depth-part2-c1200/depth.yaml) | [1](benchmarks/c1200/yolo26l-depth-part1-c1200/depth.md) [2](benchmarks/c1200/yolo26l-depth-part2-c1200/depth.md) |
-| A1000 | `yolo26x-depth` | `yolo26x-depth-part1-a1000`, `yolo26x-depth-part2-a1000` | 54.5 MiB | [1](conversion/configs/a1000/yolo26x-depth-part1-a1000/depth.yaml) [2](conversion/configs/a1000/yolo26x-depth-part2-a1000/depth.yaml) | [1](benchmarks/a1000/yolo26x-depth-part1-a1000/depth.md) [2](benchmarks/a1000/yolo26x-depth-part2-a1000/depth.md) |
-| C1200 | `yolo26x-depth` | `yolo26x-depth-part1-c1200`, `yolo26x-depth-part2-c1200` | 54.1 MiB | [1](conversion/configs/c1200/yolo26x-depth-part1-c1200/depth.yaml) [2](conversion/configs/c1200/yolo26x-depth-part2-c1200/depth.yaml) | [1](benchmarks/c1200/yolo26x-depth-part1-c1200/depth.md) [2](benchmarks/c1200/yolo26x-depth-part2-c1200/depth.md) |
+| NX-3000-D008-M | `yolo26n-det` | `yolo26n-det-a1000` | 2.9 MiB | [1](conversion/configs/a1000/yolo26n-det-a1000/detect.yaml) | [1](benchmarks/a1000/yolo26n-det-a1000/detect.md) |
+| NX-5000-D016-M | `yolo26n-det` | `yolo26n-det-c1200` | 2.7 MiB | [1](conversion/configs/c1200/yolo26n-det-c1200/detect.yaml) | [1](benchmarks/c1200/yolo26n-det-c1200/detect.md) |
+| NX-3000-D008-M | `yolo26s-det` | `yolo26s-det-a1000` | 9.8 MiB | [1](conversion/configs/a1000/yolo26s-det-a1000/detect.yaml) | [1](benchmarks/a1000/yolo26s-det-a1000/detect.md) |
+| NX-5000-D016-M | `yolo26s-det` | `yolo26s-det-c1200` | 9.7 MiB | [1](conversion/configs/c1200/yolo26s-det-c1200/detect.yaml) | [1](benchmarks/c1200/yolo26s-det-c1200/detect.md) |
+| NX-3000-D008-M | `yolo26m-det` | `yolo26m-det-a1000` | 20.6 MiB | [1](conversion/configs/a1000/yolo26m-det-a1000/detect.yaml) | [1](benchmarks/a1000/yolo26m-det-a1000/detect.md) |
+| NX-5000-D016-M | `yolo26m-det` | `yolo26m-det-c1200` | 20.4 MiB | [1](conversion/configs/c1200/yolo26m-det-c1200/detect.yaml) | [1](benchmarks/c1200/yolo26m-det-c1200/detect.md) |
+| NX-3000-D008-M | `yolo26l-det` | `yolo26l-det-part1-a1000`, `yolo26l-det-part2-a1000` | 31.0 MiB | [1](conversion/configs/a1000/yolo26l-det-part1-a1000/detect.yaml) [2](conversion/configs/a1000/yolo26l-det-part2-a1000/detect.yaml) | [1](benchmarks/a1000/yolo26l-det-part1-a1000/detect.md) [2](benchmarks/a1000/yolo26l-det-part2-a1000/detect.md) |
+| NX-5000-D016-M | `yolo26l-det` | `yolo26l-det-part1-c1200`, `yolo26l-det-part2-c1200` | 24.8 MiB | [1](conversion/configs/c1200/yolo26l-det-part1-c1200/detect.yaml) [2](conversion/configs/c1200/yolo26l-det-part2-c1200/detect.yaml) | [1](benchmarks/c1200/yolo26l-det-part1-c1200/detect.md) [2](benchmarks/c1200/yolo26l-det-part2-c1200/detect.md) |
+| NX-3000-D008-M | `yolo26x-det` | `yolo26x-det-part1-a1000`, `yolo26x-det-part2-a1000` | 63.1 MiB | [1](conversion/configs/a1000/yolo26x-det-part1-a1000/detect.yaml) [2](conversion/configs/a1000/yolo26x-det-part2-a1000/detect.yaml) | [1](benchmarks/a1000/yolo26x-det-part1-a1000/detect.md) [2](benchmarks/a1000/yolo26x-det-part2-a1000/detect.md) |
+| NX-5000-D016-M | `yolo26x-det` | `yolo26x-det-part1-c1200`, `yolo26x-det-part2-c1200` | 54.6 MiB | [1](conversion/configs/c1200/yolo26x-det-part1-c1200/detect.yaml) [2](conversion/configs/c1200/yolo26x-det-part2-c1200/detect.yaml) | [1](benchmarks/c1200/yolo26x-det-part1-c1200/detect.md) [2](benchmarks/c1200/yolo26x-det-part2-c1200/detect.md) |
+| NX-3000-D008-M | `yolo26n-seg` | `yolo26n-seg-a1000` | 3.2 MiB | [1](conversion/configs/a1000/yolo26n-seg-a1000/segment.yaml) | [1](benchmarks/a1000/yolo26n-seg-a1000/segment.md) |
+| NX-5000-D016-M | `yolo26n-seg` | `yolo26n-seg-c1200` | 3.1 MiB | [1](conversion/configs/c1200/yolo26n-seg-c1200/segment.yaml) | [1](benchmarks/c1200/yolo26n-seg-c1200/segment.md) |
+| NX-3000-D008-M | `yolo26s-seg` | `yolo26s-seg-a1000` | 10.7 MiB | [1](conversion/configs/a1000/yolo26s-seg-a1000/segment.yaml) | [1](benchmarks/a1000/yolo26s-seg-a1000/segment.md) |
+| NX-5000-D016-M | `yolo26s-seg` | `yolo26s-seg-c1200` | 10.6 MiB | [1](conversion/configs/c1200/yolo26s-seg-c1200/segment.yaml) | [1](benchmarks/c1200/yolo26s-seg-c1200/segment.md) |
+| NX-3000-D008-M | `yolo26m-seg` | `yolo26m-seg-a1000` | 23.5 MiB | [1](conversion/configs/a1000/yolo26m-seg-a1000/segment.yaml) | [1](benchmarks/a1000/yolo26m-seg-a1000/segment.md) |
+| NX-5000-D016-M | `yolo26m-seg` | `yolo26m-seg-c1200` | 23.3 MiB | [1](conversion/configs/c1200/yolo26m-seg-c1200/segment.yaml) | [1](benchmarks/c1200/yolo26m-seg-c1200/segment.md) |
+| NX-3000-D008-M | `yolo26l-seg` | `yolo26l-seg-part1-a1000`, `yolo26l-seg-part2-a1000` | 28.2 MiB | [1](conversion/configs/a1000/yolo26l-seg-part1-a1000/segment.yaml) [2](conversion/configs/a1000/yolo26l-seg-part2-a1000/segment.yaml) | [1](benchmarks/a1000/yolo26l-seg-part1-a1000/segment.md) [2](benchmarks/a1000/yolo26l-seg-part2-a1000/segment.md) |
+| NX-5000-D016-M | `yolo26l-seg` | `yolo26l-seg-part1-c1200`, `yolo26l-seg-part2-c1200` | 27.8 MiB | [1](conversion/configs/c1200/yolo26l-seg-part1-c1200/segment.yaml) [2](conversion/configs/c1200/yolo26l-seg-part2-c1200/segment.yaml) | [1](benchmarks/c1200/yolo26l-seg-part1-c1200/segment.md) [2](benchmarks/c1200/yolo26l-seg-part2-c1200/segment.md) |
+| NX-3000-D008-M | `yolo26x-seg` | `yolo26x-seg-part1-a1000`, `yolo26x-seg-part2-a1000` | 61.7 MiB | [1](conversion/configs/a1000/yolo26x-seg-part1-a1000/segment.yaml) [2](conversion/configs/a1000/yolo26x-seg-part2-a1000/segment.yaml) | [1](benchmarks/a1000/yolo26x-seg-part1-a1000/segment.md) [2](benchmarks/a1000/yolo26x-seg-part2-a1000/segment.md) |
+| NX-5000-D016-M | `yolo26x-seg` | `yolo26x-seg-part1-c1200`, `yolo26x-seg-part2-c1200` | 61.4 MiB | [1](conversion/configs/c1200/yolo26x-seg-part1-c1200/segment.yaml) [2](conversion/configs/c1200/yolo26x-seg-part2-c1200/segment.yaml) | [1](benchmarks/c1200/yolo26x-seg-part1-c1200/segment.md) [2](benchmarks/c1200/yolo26x-seg-part2-c1200/segment.md) |
+| NX-3000-D008-M | `yolo26n-pose` | `yolo26n-pose-a1000` | 3.5 MiB | [1](conversion/configs/a1000/yolo26n-pose-a1000/pose.yaml) | [1](benchmarks/a1000/yolo26n-pose-a1000/pose.md) |
+| NX-5000-D016-M | `yolo26n-pose` | `yolo26n-pose-c1200` | 3.4 MiB | [1](conversion/configs/c1200/yolo26n-pose-c1200/pose.yaml) | [1](benchmarks/c1200/yolo26n-pose-c1200/pose.md) |
+| NX-3000-D008-M | `yolo26s-pose` | `yolo26s-pose-a1000` | 10.8 MiB | [1](conversion/configs/a1000/yolo26s-pose-a1000/pose.yaml) | [1](benchmarks/a1000/yolo26s-pose-a1000/pose.md) |
+| NX-5000-D016-M | `yolo26s-pose` | `yolo26s-pose-c1200` | 10.7 MiB | [1](conversion/configs/c1200/yolo26s-pose-c1200/pose.yaml) | [1](benchmarks/c1200/yolo26s-pose-c1200/pose.md) |
+| NX-3000-D008-M | `yolo26m-pose` | `yolo26m-pose-a1000` | 21.8 MiB | [1](conversion/configs/a1000/yolo26m-pose-a1000/pose.yaml) | [1](benchmarks/a1000/yolo26m-pose-a1000/pose.md) |
+| NX-5000-D016-M | `yolo26m-pose` | `yolo26m-pose-c1200` | 21.6 MiB | [1](conversion/configs/c1200/yolo26m-pose-c1200/pose.yaml) | [1](benchmarks/c1200/yolo26m-pose-c1200/pose.md) |
+| NX-3000-D008-M | `yolo26l-pose` | `yolo26l-pose-part1-a1000`, `yolo26l-pose-part2-a1000` | 26.4 MiB | [1](conversion/configs/a1000/yolo26l-pose-part1-a1000/pose.yaml) [2](conversion/configs/a1000/yolo26l-pose-part2-a1000/pose.yaml) | [1](benchmarks/a1000/yolo26l-pose-part1-a1000/pose.md) [2](benchmarks/a1000/yolo26l-pose-part2-a1000/pose.md) |
+| NX-5000-D016-M | `yolo26l-pose` | `yolo26l-pose-part1-c1200`, `yolo26l-pose-part2-c1200` | 26.0 MiB | [1](conversion/configs/c1200/yolo26l-pose-part1-c1200/pose.yaml) [2](conversion/configs/c1200/yolo26l-pose-part2-c1200/pose.yaml) | [1](benchmarks/c1200/yolo26l-pose-part1-c1200/pose.md) [2](benchmarks/c1200/yolo26l-pose-part2-c1200/pose.md) |
+| NX-3000-D008-M | `yolo26x-pose` | `yolo26x-pose-part1-a1000`, `yolo26x-pose-part2-a1000` | 56.7 MiB | [1](conversion/configs/a1000/yolo26x-pose-part1-a1000/pose.yaml) [2](conversion/configs/a1000/yolo26x-pose-part2-a1000/pose.yaml) | [1](benchmarks/a1000/yolo26x-pose-part1-a1000/pose.md) [2](benchmarks/a1000/yolo26x-pose-part2-a1000/pose.md) |
+| NX-5000-D016-M | `yolo26x-pose` | `yolo26x-pose-part1-c1200`, `yolo26x-pose-part2-c1200` | 56.4 MiB | [1](conversion/configs/c1200/yolo26x-pose-part1-c1200/pose.yaml) [2](conversion/configs/c1200/yolo26x-pose-part2-c1200/pose.yaml) | [1](benchmarks/c1200/yolo26x-pose-part1-c1200/pose.md) [2](benchmarks/c1200/yolo26x-pose-part2-c1200/pose.md) |
+| NX-3000-D008-M | `yolo26n-cls` | `yolo26n-cls-a1000` | 4.1 MiB | [1](conversion/configs/a1000/yolo26n-cls-a1000/classify.yaml) | [1](benchmarks/a1000/yolo26n-cls-a1000/classify.md) |
+| NX-5000-D016-M | `yolo26n-cls` | `yolo26n-cls-c1200` | 4.1 MiB | [1](conversion/configs/c1200/yolo26n-cls-c1200/classify.yaml) | [1](benchmarks/c1200/yolo26n-cls-c1200/classify.md) |
+| NX-3000-D008-M | `yolo26s-cls` | `yolo26s-cls-a1000` | 7.9 MiB | [1](conversion/configs/a1000/yolo26s-cls-a1000/classify.yaml) | [1](benchmarks/a1000/yolo26s-cls-a1000/classify.md) |
+| NX-5000-D016-M | `yolo26s-cls` | `yolo26s-cls-c1200` | 7.9 MiB | [1](conversion/configs/c1200/yolo26s-cls-c1200/classify.yaml) | [1](benchmarks/c1200/yolo26s-cls-c1200/classify.md) |
+| NX-3000-D008-M | `yolo26m-cls` | `yolo26m-cls-a1000` | 12.6 MiB | [1](conversion/configs/a1000/yolo26m-cls-a1000/classify.yaml) | [1](benchmarks/a1000/yolo26m-cls-a1000/classify.md) |
+| NX-5000-D016-M | `yolo26m-cls` | `yolo26m-cls-c1200` | 12.6 MiB | [1](conversion/configs/c1200/yolo26m-cls-c1200/classify.yaml) | [1](benchmarks/c1200/yolo26m-cls-c1200/classify.md) |
+| NX-3000-D008-M | `yolo26l-cls` | `yolo26l-cls-a1000` | 15.2 MiB | [1](conversion/configs/a1000/yolo26l-cls-a1000/classify.yaml) | [1](benchmarks/a1000/yolo26l-cls-a1000/classify.md) |
+| NX-5000-D016-M | `yolo26l-cls` | `yolo26l-cls-c1200` | 15.1 MiB | [1](conversion/configs/c1200/yolo26l-cls-c1200/classify.yaml) | [1](benchmarks/c1200/yolo26l-cls-c1200/classify.md) |
+| NX-3000-D008-M | `yolo26x-cls` | `yolo26x-cls-a1000` | 30.1 MiB | [1](conversion/configs/a1000/yolo26x-cls-a1000/classify.yaml) | [1](benchmarks/a1000/yolo26x-cls-a1000/classify.md) |
+| NX-5000-D016-M | `yolo26x-cls` | `yolo26x-cls-c1200` | 30.0 MiB | [1](conversion/configs/c1200/yolo26x-cls-c1200/classify.yaml) | [1](benchmarks/c1200/yolo26x-cls-c1200/classify.md) |
+| NX-3000-D008-M | `yolo26n-obb` | `yolo26n-obb-a1000` | 3.1 MiB | [1](conversion/configs/a1000/yolo26n-obb-a1000/obb.yaml) | [1](benchmarks/a1000/yolo26n-obb-a1000/obb.md) |
+| NX-5000-D016-M | `yolo26n-obb` | `yolo26n-obb-c1200` | 2.8 MiB | [1](conversion/configs/c1200/yolo26n-obb-c1200/obb.yaml) | [1](benchmarks/c1200/yolo26n-obb-c1200/obb.md) |
+| NX-3000-D008-M | `yolo26s-obb` | `yolo26s-obb-a1000` | 10.3 MiB | [1](conversion/configs/a1000/yolo26s-obb-a1000/obb.yaml) | [1](benchmarks/a1000/yolo26s-obb-a1000/obb.md) |
+| NX-5000-D016-M | `yolo26s-obb` | `yolo26s-obb-c1200` | 10.0 MiB | [1](conversion/configs/c1200/yolo26s-obb-c1200/obb.yaml) | [1](benchmarks/c1200/yolo26s-obb-c1200/obb.md) |
+| NX-3000-D008-M | `yolo26m-obb` | `yolo26m-obb-a1000` | 21.6 MiB | [1](conversion/configs/a1000/yolo26m-obb-a1000/obb.yaml) | [1](benchmarks/a1000/yolo26m-obb-a1000/obb.md) |
+| NX-5000-D016-M | `yolo26m-obb` | `yolo26m-obb-c1200` | 21.1 MiB | [1](conversion/configs/c1200/yolo26m-obb-c1200/obb.yaml) | [1](benchmarks/c1200/yolo26m-obb-c1200/obb.md) |
+| NX-3000-D008-M | `yolo26l-obb` | `yolo26l-obb-part1-a1000`, `yolo26l-obb-part2-a1000` | 26.4 MiB | [1](conversion/configs/a1000/yolo26l-obb-part1-a1000/obb.yaml) [2](conversion/configs/a1000/yolo26l-obb-part2-a1000/obb.yaml) | [1](benchmarks/a1000/yolo26l-obb-part1-a1000/obb.md) [2](benchmarks/a1000/yolo26l-obb-part2-a1000/obb.md) |
+| NX-5000-D016-M | `yolo26l-obb` | `yolo26l-obb-part1-c1200`, `yolo26l-obb-part2-c1200` | 25.6 MiB | [1](conversion/configs/c1200/yolo26l-obb-part1-c1200/obb.yaml) [2](conversion/configs/c1200/yolo26l-obb-part2-c1200/obb.yaml) | [1](benchmarks/c1200/yolo26l-obb-part1-c1200/obb.md) [2](benchmarks/c1200/yolo26l-obb-part2-c1200/obb.md) |
+| NX-3000-D008-M | `yolo26x-obb` | `yolo26x-obb-part1-a1000`, `yolo26x-obb-part2-a1000` | 57.2 MiB | [1](conversion/configs/a1000/yolo26x-obb-part1-a1000/obb.yaml) [2](conversion/configs/a1000/yolo26x-obb-part2-a1000/obb.yaml) | [1](benchmarks/a1000/yolo26x-obb-part1-a1000/obb.md) [2](benchmarks/a1000/yolo26x-obb-part2-a1000/obb.md) |
+| NX-5000-D016-M | `yolo26x-obb` | `yolo26x-obb-part1-c1200`, `yolo26x-obb-part2-c1200` | 56.4 MiB | [1](conversion/configs/c1200/yolo26x-obb-part1-c1200/obb.yaml) [2](conversion/configs/c1200/yolo26x-obb-part2-c1200/obb.yaml) | [1](benchmarks/c1200/yolo26x-obb-part1-c1200/obb.md) [2](benchmarks/c1200/yolo26x-obb-part2-c1200/obb.md) |
+| NX-3000-D008-M | `yolo26n-sem` | `yolo26n-sem-a1000` | 1.8 MiB | [1](conversion/configs/a1000/yolo26n-sem-a1000/semseg.yaml) | [1](benchmarks/a1000/yolo26n-sem-a1000/semseg.md) |
+| NX-5000-D016-M | `yolo26n-sem` | `yolo26n-sem-c1200` | 1.7 MiB | [1](conversion/configs/c1200/yolo26n-sem-c1200/semseg.yaml) | [1](benchmarks/c1200/yolo26n-sem-c1200/semseg.md) |
+| NX-3000-D008-M | `yolo26s-sem` | `yolo26s-sem-a1000` | 6.3 MiB | [1](conversion/configs/a1000/yolo26s-sem-a1000/semseg.yaml) | [1](benchmarks/a1000/yolo26s-sem-a1000/semseg.md) |
+| NX-5000-D016-M | `yolo26s-sem` | `yolo26s-sem-c1200` | 6.2 MiB | [1](conversion/configs/c1200/yolo26s-sem-c1200/semseg.yaml) | [1](benchmarks/c1200/yolo26s-sem-c1200/semseg.md) |
+| NX-3000-D008-M | `yolo26m-sem` | `yolo26m-sem-a1000` | 13.1 MiB | [1](conversion/configs/a1000/yolo26m-sem-a1000/semseg.yaml) | [1](benchmarks/a1000/yolo26m-sem-a1000/semseg.md) |
+| NX-5000-D016-M | `yolo26m-sem` | `yolo26m-sem-c1200` | 12.9 MiB | [1](conversion/configs/c1200/yolo26m-sem-c1200/semseg.yaml) | [1](benchmarks/c1200/yolo26m-sem-c1200/semseg.md) |
+| NX-3000-D008-M | `yolo26l-sem` | `yolo26l-sem-a1000` | 16.9 MiB | [1](conversion/configs/a1000/yolo26l-sem-a1000/semseg.yaml) | [1](benchmarks/a1000/yolo26l-sem-a1000/semseg.md) |
+| NX-5000-D016-M | `yolo26l-sem` | `yolo26l-sem-c1200` | 16.5 MiB | [1](conversion/configs/c1200/yolo26l-sem-c1200/semseg.yaml) | [1](benchmarks/c1200/yolo26l-sem-c1200/semseg.md) |
+| NX-3000-D008-M | `yolo26x-sem` | `yolo26x-sem-a1000` | 36.8 MiB | [1](conversion/configs/a1000/yolo26x-sem-a1000/semseg.yaml) | [1](benchmarks/a1000/yolo26x-sem-a1000/semseg.md) |
+| NX-5000-D016-M | `yolo26x-sem` | `yolo26x-sem-c1200` | 36.4 MiB | [1](conversion/configs/c1200/yolo26x-sem-c1200/semseg.yaml) | [1](benchmarks/c1200/yolo26x-sem-c1200/semseg.md) |
+| NX-3000-D008-M | `yolo26n-depth` | `yolo26n-depth-a1000` | 5.4 MiB | [1](conversion/configs/a1000/yolo26n-depth-a1000/depth.yaml) | [1](benchmarks/a1000/yolo26n-depth-a1000/depth.md) |
+| NX-5000-D016-M | `yolo26n-depth` | `yolo26n-depth-c1200` | 5.3 MiB | [1](conversion/configs/c1200/yolo26n-depth-c1200/depth.yaml) | [1](benchmarks/c1200/yolo26n-depth-c1200/depth.md) |
+| NX-3000-D008-M | `yolo26s-depth` | `yolo26s-depth-a1000` | 12.1 MiB | [1](conversion/configs/a1000/yolo26s-depth-a1000/depth.yaml) | [1](benchmarks/a1000/yolo26s-depth-a1000/depth.md) |
+| NX-5000-D016-M | `yolo26s-depth` | `yolo26s-depth-c1200` | 11.9 MiB | [1](conversion/configs/c1200/yolo26s-depth-c1200/depth.yaml) | [1](benchmarks/c1200/yolo26s-depth-c1200/depth.md) |
+| NX-3000-D008-M | `yolo26m-depth` | `yolo26m-depth-a1000` | 21.8 MiB | [1](conversion/configs/a1000/yolo26m-depth-a1000/depth.yaml) | [1](benchmarks/a1000/yolo26m-depth-a1000/depth.md) |
+| NX-5000-D016-M | `yolo26m-depth` | `yolo26m-depth-c1200` | 21.6 MiB | [1](conversion/configs/c1200/yolo26m-depth-c1200/depth.yaml) | [1](benchmarks/c1200/yolo26m-depth-c1200/depth.md) |
+| NX-3000-D008-M | `yolo26l-depth` | `yolo26l-depth-part1-a1000`, `yolo26l-depth-part2-a1000` | 26.3 MiB | [1](conversion/configs/a1000/yolo26l-depth-part1-a1000/depth.yaml) [2](conversion/configs/a1000/yolo26l-depth-part2-a1000/depth.yaml) | [1](benchmarks/a1000/yolo26l-depth-part1-a1000/depth.md) [2](benchmarks/a1000/yolo26l-depth-part2-a1000/depth.md) |
+| NX-5000-D016-M | `yolo26l-depth` | `yolo26l-depth-part1-c1200`, `yolo26l-depth-part2-c1200` | 26.0 MiB | [1](conversion/configs/c1200/yolo26l-depth-part1-c1200/depth.yaml) [2](conversion/configs/c1200/yolo26l-depth-part2-c1200/depth.yaml) | [1](benchmarks/c1200/yolo26l-depth-part1-c1200/depth.md) [2](benchmarks/c1200/yolo26l-depth-part2-c1200/depth.md) |
+| NX-3000-D008-M | `yolo26x-depth` | `yolo26x-depth-part1-a1000`, `yolo26x-depth-part2-a1000` | 54.5 MiB | [1](conversion/configs/a1000/yolo26x-depth-part1-a1000/depth.yaml) [2](conversion/configs/a1000/yolo26x-depth-part2-a1000/depth.yaml) | [1](benchmarks/a1000/yolo26x-depth-part1-a1000/depth.md) [2](benchmarks/a1000/yolo26x-depth-part2-a1000/depth.md) |
+| NX-5000-D016-M | `yolo26x-depth` | `yolo26x-depth-part1-c1200`, `yolo26x-depth-part2-c1200` | 54.1 MiB | [1](conversion/configs/c1200/yolo26x-depth-part1-c1200/depth.yaml) [2](conversion/configs/c1200/yolo26x-depth-part2-c1200/depth.yaml) | [1](benchmarks/c1200/yolo26x-depth-part1-c1200/depth.md) [2](benchmarks/c1200/yolo26x-depth-part2-c1200/depth.md) |
 
 The model packages are stored in this repository under `model/<chip>/<package>/` and can be used on the board right after cloning. Run `sh tools/verify.sh --chip <chip> <model>` to check every file against the SHA256 in `manifest.yaml`.
 
@@ -213,7 +213,7 @@ sh tools/install_pybsnn.sh "$PYBSNN_WHEEL"
 ```
 
 ```bash
-# On the board, from the repository root (use --chip a1000 on NX-3 where supported)
+# On the board, from the repository root (use --chip a1000 on NX-3000-D008-M where supported)
 python3 tools/zoo.py list
 sh tools/verify.sh --chip c1200 yolo26n-det
 sh tools/run.sh yolo26n-det --chip c1200
